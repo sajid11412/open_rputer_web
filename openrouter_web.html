@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Notekeeper — OpenRouter</title>
+<style>
+  :root{
+    --bg: #0e1210;
+    --panel: #151b18;
+    --line: #263029;
+    --text: #e8ede9;
+    --muted: #8ba396;
+    --accent: #5ee6a0;
+    --accent-dim: #2f5c46;
+    --mono: "IBM Plex Mono", "Consolas", monospace;
+    --sans: "IBM Plex Sans", "Segoe UI", sans-serif;
+  }
+
+  * { box-sizing: border-box; }
+
+  body{
+    margin:0;
+    background:var(--bg);
+    color:var(--text);
+    font-family:var(--sans);
+    min-height:100vh;
+    display:flex;
+    justify-content:center;
+    padding:48px 20px;
+  }
+
+  .wrap{
+    width:100%;
+    max-width:720px;
+  }
+
+  .eyebrow{
+    font-family:var(--mono);
+    font-size:12px;
+    letter-spacing:.12em;
+    text-transform:uppercase;
+    color:var(--accent);
+    margin-bottom:8px;
+  }
+
+  h1{
+    font-size:28px;
+    margin:0 0 6px;
+    font-weight:600;
+    letter-spacing:-0.01em;
+  }
+
+  p.sub{
+    color:var(--muted);
+    margin:0 0 32px;
+    font-size:14px;
+    line-height:1.5;
+  }
+
+  .field{
+    margin-bottom:20px;
+  }
+
+  label{
+    display:block;
+    font-family:var(--mono);
+    font-size:12px;
+    color:var(--muted);
+    margin-bottom:8px;
+    letter-spacing:.02em;
+  }
+
+  input[type="password"], textarea{
+    width:100%;
+    background:var(--panel);
+    border:1px solid var(--line);
+    border-radius:6px;
+    color:var(--text);
+    padding:12px 14px;
+    font-family:var(--sans);
+    font-size:14px;
+    resize:vertical;
+    transition:border-color .15s ease;
+  }
+
+  input[type="password"]:focus, textarea:focus{
+    outline:none;
+    border-color:var(--accent-dim);
+  }
+
+  textarea{ min-height:140px; line-height:1.5; }
+
+  .row{
+    display:flex;
+    gap:12px;
+    align-items:center;
+  }
+
+  select{
+    background:var(--panel);
+    border:1px solid var(--line);
+    color:var(--text);
+    padding:10px 12px;
+    border-radius:6px;
+    font-family:var(--sans);
+    font-size:13px;
+  }
+
+  button{
+    background:var(--accent);
+    color:#0a1410;
+    border:none;
+    padding:12px 20px;
+    border-radius:6px;
+    font-family:var(--sans);
+    font-weight:600;
+    font-size:14px;
+    cursor:pointer;
+    transition:filter .15s ease, transform .05s ease;
+  }
+
+  button:hover{ filter:brightness(1.08); }
+  button:active{ transform:scale(0.98); }
+  button:disabled{
+    background:var(--line);
+    color:var(--muted);
+    cursor:not-allowed;
+  }
+
+  .system-note{
+    font-family:var(--mono);
+    font-size:12px;
+    color:var(--muted);
+    background:var(--panel);
+    border:1px solid var(--line);
+    border-radius:6px;
+    padding:12px 14px;
+    line-height:1.6;
+    margin-bottom:24px;
+  }
+
+  .system-note span{ color:var(--accent); }
+
+  #output-section{ margin-top:32px; }
+
+  #output{
+    background:var(--panel);
+    border:1px solid var(--line);
+    border-radius:6px;
+    padding:18px;
+    min-height:80px;
+    white-space:pre-wrap;
+    font-size:14px;
+    line-height:1.7;
+  }
+
+  #output.empty{
+    color:var(--muted);
+    font-family:var(--mono);
+    font-size:13px;
+  }
+
+  #output.error{
+    color:#ff8a8a;
+    border-color:#4a2a2a;
+  }
+
+  .status{
+    font-family:var(--mono);
+    font-size:12px;
+    color:var(--accent);
+    margin-top:10px;
+    min-height:16px;
+  }
+
+  ::placeholder{ color:#5a6b60; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="eyebrow">// openrouter notekeeper</div>
+  <h1>Turn anything into a note</h1>
+  <p class="sub">Paste text below. It gets sent to a model on OpenRouter and comes back as a bullet-point summary — minimum 10 points.</p>
+
+  <div class="field">
+    <label for="api-key">OpenRouter API key</label>
+    <input type="password" id="api-key" placeholder="sk-or-v1-..." autocomplete="off">
+  </div>
+
+  <div class="field">
+    <label for="model">Model</label>
+    <select id="model">
+      <option value="openai/gpt-4o-mini">openai/gpt-4o-mini</option>
+      <option value="anthropic/claude-3.5-sonnet">anthropic/claude-3.5-sonnet</option>
+      <option value="meta-llama/llama-3.1-70b-instruct">meta-llama/llama-3.1-70b-instruct</option>
+      <option value="google/gemini-2.0-flash-001">google/gemini-2.0-flash-001</option>
+    </select>
+  </div>
+
+  <div class="system-note">
+    <span>system prompt (fixed)</span> — Read the user's input and create a note in bullet points. Create a minimum of 10 points.
+  </div>
+
+  <div class="field">
+    <label for="user-input">Your input</label>
+    <textarea id="user-input" placeholder="Paste meeting notes, an article, or any text here..."></textarea>
+  </div>
+
+  <div class="row">
+    <button id="send-btn">Generate note</button>
+  </div>
+  <div class="status" id="status"></div>
+
+  <div id="output-section">
+    <label>Output</label>
+    <div id="output" class="empty">Nothing yet. Your bullet-point note will appear here.</div>
+  </div>
+
+</div>
+
+<script>
+const SYSTEM_PROMPT = "Read the user's input and create a note in bullet points. Create a minimum of 10 points.";
+const API_URL = "https://openrouter.ai/api/v1/chat/completions";
+
+const btn = document.getElementById('send-btn');
+const output = document.getElementById('output');
+const status = document.getElementById('status');
+const apiKeyInput = document.getElementById('api-key');
+const userInput = document.getElementById('user-input');
+const modelSelect = document.getElementById('model');
+
+btn.addEventListener('click', async () => {
+  const apiKey = apiKeyInput.value.trim();
+  const text = userInput.value.trim();
+  const model = modelSelect.value;
+
+  output.classList.remove('error');
+
+  if (!apiKey) {
+    setOutput('Error: please enter your OpenRouter API key.', true);
+    return;
+  }
+  if (!text) {
+    setOutput('Error: please enter some text to summarize.', true);
+    return;
+  }
+
+  btn.disabled = true;
+  status.textContent = 'Sending request...';
+  output.classList.add('empty');
+  output.textContent = 'Working on it...';
+
+  try {
+    const response = await fetch(API_URL, {
+      method: 'POST',
+      headers: {
+        'Authorization': `Bearer ${apiKey}`,
+        'Content-Type': 'application/json',
+        'HTTP-Referer': window.location.href,
+        'X-Title': 'Notekeeper'
+      },
+      body: JSON.stringify({
+        model: model,
+        messages: [
+          { role: 'system', content: SYSTEM_PROMPT },
+          { role: 'user', content: text }
+        ]
+      })
+    });
+
+    const data = await response.json();
+
+    if (!response.ok) {
+      const msg = data.error?.message || JSON.stringify(data);
+      throw new Error(msg);
+    }
+
+    const reply = data.choices?.[0]?.message?.content;
+    if (!reply) {
+      throw new Error('Unexpected response format from OpenRouter.');
+    }
+
+    setOutput(reply, false);
+    status.textContent = 'Done.';
+  } catch (err) {
+    setOutput(`Error: ${err.message}`, true);
+    status.textContent = '';
+  } finally {
+    btn.disabled = false;
+  }
+});
+
+function setOutput(text, isError) {
+  output.classList.remove('empty');
+  output.classList.toggle('error', isError);
+  output.textContent = text;
+}
+</script>
+</body>
+</html>
